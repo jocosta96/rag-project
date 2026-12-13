@@ -226,3 +226,8 @@ __marimo__/
 
 #Ignore cursor AI rules
 .cursor/rules/codacy.mdc
+
+
+*.mp3
+*.mp4
+*.png

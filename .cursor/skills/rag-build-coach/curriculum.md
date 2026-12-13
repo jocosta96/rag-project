@@ -1,100 +1,89 @@
-# Curriculum
+# Build order
 
-Each stage has decisions they own, a slice to implement after they choose, and an exercise. Lock one decision per turn.
+This is the order a run executes, and the order of the classes. The preface in `notes/classes/01-what-is-rag.md` is the map. Every class after it teaches one step, then stops.
 
-## Frame
+The exercise is the artifact that step adds. It is a file or a function in the repo. A later step reads the earlier artifact. Do not start step N until step N-1 is in the repo.
 
-**Decisions**
+| Step | What the run does | Class | Exercise adds | Reads |
+|------|-------------------|-------|---------------|-------|
+| 1 | Load the job | [01](../../../notes/classes/01-what-is-rag.md) | `data/job.md` | nothing yet |
+| 2 | Read the documents | [02](../../../notes/classes/02-corpus.md) | `data/corpus/` and `src/list_corpus.py` | `data/job.md` |
+| 3 | Split into passages | [03](../../../notes/classes/03-passages.md) | `src/chunk.py` and `data/passages.jsonl` | `data/corpus/` |
+| 4 | Embed the passages | [04](../../../notes/classes/04-vectors.md) | `src/embed.py` and `data/vectors.npy` | the passages |
+| 5 | Build the index | [05](../../../notes/classes/05-index.md) | `src/index.py` and `data/index.npz` | the vectors |
+| 6 | Retrieve | [06](../../../notes/classes/06-retrieve.md) | `src/retrieve.py` | the index and `data/job.md` |
+| 7 | Write the answer | [07](../../../notes/classes/07-answer.md) | `src/prompt.txt` and `data/answers/` | the candidates |
+| 8 | Check the run | [08](../../../notes/classes/08-check.md) | `src/check.py` and `data/check-before.txt` | the answers |
+| 9 | Repair one failure | [09](../../../notes/classes/09-repair.md) | `notes/repair.md` and `data/check-after.txt` | the check output |
 
-- Who asks, and what a useful answer changes for them.
-- Which documents are allowed as evidence.
-- Which questions the system must refuse because the documents do not contain the answer.
+## 1. Job
 
-**Slice:** a text file of questions, each tagged `answerable` or `refuse`, plus one sentence saying what a bad answer costs.
+**Decisions:** who asks, which files count as evidence, which questions the run must refuse.
 
-**Exercise:** Write five questions a real user will ask. For one of them, write a sentence that is fluent and wrong because it is not in the documents.
+**Exercise:** `data/job.md` with five real questions, each tagged `answerable` or `refuse`, the document paths, and one fluent sentence that is not in those documents.
 
-**Falsifier:** A question you tagged answerable has no supporting passage.
+**Falsifier:** a question tagged answerable has no supporting passage in the named files.
 
-## Chunk
+## 2. Corpus
 
-**Decisions**
+**Decisions:** the real files behind the paths in the job. A path with no file is not a corpus.
 
-- Split on structure, on length, or on structure with a second split for long sections.
-- Whether edges overlap.
-- Which metadata is kept (source, heading, position).
+**Exercise:** put those files in `data/corpus/` and print the path and size of each one the job names.
 
-**Slice:** a function that turns one real document into passages and prints passage text plus metadata.
+**Falsifier:** the job names a document the listing does not show.
 
-**Exercise:** Mark splits on one document. Name one question the split answers and one it cuts in half.
+## 3. Passages
 
-**Falsifier:** The passage you would show the model for your best question is mostly about something else, or is missing the sentence that carries the fact.
+**Decisions:** split on structure, on length, or on structure with a second split for long sections. Whether edges overlap. Which metadata is kept: source, heading, position.
 
-## Embed
+**Exercise:** a script that reads `data/corpus/` and prints passage text plus that metadata.
 
-**Decisions**
+**Falsifier:** the passage you would show for your best question is mostly about something else, or is missing the sentence that carries the fact.
 
-- What closeness must mean here: paraphrase, shared terms, or domain wording.
-- Which embedding model matches that meaning.
-- What text is embedded: the passage alone, or the passage plus heading and source.
+## 4. Vectors
 
-**Slice:** embed three passages and one query from their file, and print the nearest passage.
+**Decisions:** what closeness must mean (paraphrase, shared terms, or domain wording). Which embedding model matches that. Whether the embedded text is the passage alone, or the passage plus heading and source.
 
-**Exercise:** Write three query/passage pairs that should land near each other, and one pair that shares keywords but should stay far.
+**Exercise:** a script that writes one vector per passage and prints the nearest passage for one question from the job.
 
-**Falsifier:** The keyword-only pair ranks above a true paraphrase.
+**Falsifier:** a pair that only shares keywords ranks above a true paraphrase.
 
-## Retrieve
+## 5. Index
 
-**Decisions**
+**Decisions:** where the vectors live on disk, and how a later step asks "who is close" without re-embedding the corpus.
 
-- Keyword, vector, or both lists merged.
-- How many candidates come back.
-- What the system does when the best candidate is still a weak match.
+**Exercise:** an index file, plus a lookup that opens it and returns the nearest passage ids for one question.
 
-**Slice:** given one query, print the candidates and the score, using the passages from the Chunk slice.
+**Falsifier:** changing a passage does not change what the lookup returns, or the lookup only works if the corpus is embedded again in the same process.
 
-**Exercise:** For one query, write what a keyword search will find and what it will miss.
+## 6. Retrieve
 
-**Falsifier:** The right passage is missing from the list, or a weak match is still passed to the model.
+**Decisions:** keyword, vector, or both lists merged. How many candidates come back. What happens when the best candidate is still a weak match.
 
-## Ground
+**Exercise:** a script that, for one question in the job, prints the candidates, the scores, and whether a weak match was dropped.
 
-**Decisions**
+**Falsifier:** the right passage is missing from the list, or a weak match is still passed onward.
 
-- The answer may use only retrieved passages.
-- Every factual sentence cites a passage id.
-- The reply when passages are insufficient: refuse, or ask a narrower question.
+## 7. Answer
 
-**Slice:** a prompt that includes only the retrieved passages, plus one call or a dry-run print of that prompt, for one answerable question and one refuse question.
+**Decisions:** the answer may use only retrieved passages. Every factual sentence cites a passage id. When the passages are insufficient, the run refuses or asks a narrower question.
 
-**Exercise:** Write the instruction you would give a junior analyst who may use only a packet of excerpts and must say "not in the packet".
+**Exercise:** one answer for an `answerable` question and one refusal for a `refuse` question. Each cites passage ids from the retrieve step, or says the packet is insufficient.
 
-**Falsifier:** The model answers the refuse question with a confident fact, or cites a passage that does not contain the claim.
+**Falsifier:** the refusal contains a confident fact, or a citation does not contain the claim.
 
-## Evaluate
+## 8. Check
 
-**Decisions**
+**Decisions:** the labeled set is `data/job.md`, not a generic benchmark. One retrieval check: is the supporting passage in the candidate list? One answer check: is each claim present in a cited passage?
 
-- The labeled set is their question file, grown, not a generic benchmark.
-- One retrieval check: is the supporting passage in the candidate list?
-- One answer check: is each claim present in a cited passage?
+**Exercise:** a script that prints, for every question, the candidates, the answer, and a pass or fail you can audit.
 
-**Slice:** a small runner that prints, for each question, the candidates, the answer, and a pass/fail they can audit.
+**Falsifier:** the printout does not show whether a failure was retrieval or the answer step.
 
-**Exercise:** Label ten questions answerable or refuse. For three answerable ones, paste the passage that must be retrieved.
+## 9. Repair
 
-**Falsifier:** You cannot tell, from the printout, whether a failure was retrieval or the answer step.
+**Decisions:** the single worst failure in that printout. One change only: passage grain, embedded text, candidate policy, or the answer rule.
 
-## Improve
+**Exercise:** that one change, then the same check on the same questions.
 
-**Decisions**
-
-- The single worst failure in that printout.
-- One change: chunk grain, embedded text, candidate policy, or grounding rule.
-
-**Slice:** that one change, then the same runner again, on the same questions.
-
-**Exercise:** Before changing anything, predict which questions will flip from fail to pass, and which should stay failed.
-
-**Falsifier:** The change fixes a different question than the one you predicted, or it breaks a question that used to pass.
+**Falsifier:** the change fixes a different question than the one you predicted, or it breaks a question that used to pass.

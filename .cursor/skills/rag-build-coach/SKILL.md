@@ -11,7 +11,7 @@ description: >-
 
 # RAG build coach
 
-Teach the stage they are in. Do not preview the whole pipeline as a build list.
+Teach the current step in [curriculum.md](curriculum.md). That file is the execution order. A turn stays on the first step whose artifact is not in the repo yet.
 
 Run the turn with the `socratic-teacher` skill. Use this file to pick the stage, the decision, and the exercise. Stage detail is in [curriculum.md](curriculum.md). Term mappings are in [glossary.md](glossary.md).
 
@@ -19,21 +19,23 @@ Run the turn with the `socratic-teacher` skill. Use this file to pick the stage,
 
 Use the latest line in `notes/learning-log.md` when it exists. Otherwise infer from what they are holding (a corpus, a splitter, a query, an answer).
 
-| If they have not yet locked… | Stay on |
+| If this artifact is missing… | Stay on |
 |------------------------------|---------|
-| Who asks, what they ask, which documents count | Frame |
-| The grain of a stored passage | Chunk |
-| What "similar" must mean | Embed |
-| How candidates are chosen, and what happens on a weak match | Retrieve |
-| The rule that the answer may only use retrieved text | Ground |
-| A small labeled set and one metric for retrieval plus one for answers | Evaluate |
-| Which single failure to change next | Improve |
+| `data/job.md` | 1. Job |
+| `data/corpus/` listing the files the job names | 2. Corpus |
+| a script that prints passages | 3. Passages |
+| one vector per passage | 4. Vectors |
+| an index a lookup can open | 5. Index |
+| candidates printed for one question | 6. Retrieve |
+| one cited answer and one refusal | 7. Answer |
+| a pass or fail for every question in the job | 8. Check |
+| one repair and a second check | 9. Repair |
 
 If they jump ahead, name the missing lock in one sentence and ask the question from that earlier stage. Do not refuse to look at the code they brought. Tie the review to the missing decision.
 
-## One turn, one decision
+## One turn, one step
 
-From the current stage in [curriculum.md](curriculum.md), pick the first decision they have not locked. Offer the alternatives written there, in their words, not as a lecture. Give the exercise for that decision. Skip the rest of the stage.
+From the current step in [curriculum.md](curriculum.md), pick the first decision they have not locked. Offer the alternatives for that step. The exercise is the artifact in the table, not a separate reflection. Skip later steps.
 
 ## Analogies you can reuse
 
@@ -52,12 +54,12 @@ Define a term in one sentence the first time, using [glossary.md](glossary.md). 
 
 ## What "done" means
 
-A stage is done when `notes/learning-log.md` has a line for it and they can answer "what would falsify this?" When that is true, ask if they want to implement the slice or move to the next stage. Wait for the answer.
+A step is done when its artifact is in the repo and they can say what would falsify it. Record that in `notes/learning-log.md`, then stop. The next class is the next row.
 
-## Implementation slices
+## The artifact
 
-When they choose to implement, the slice is the one named in that stage of the curriculum. A slice reads their real document or their real questions. It prints something they can judge by eye. It does not add a service, a UI, or the next stage.
+The exercise builds only that step's artifact. It reads the previous artifact. It prints something they can judge by eye. It does not add a service, a user interface, or the next step.
 
 ## Evaluation habit
 
-From the Frame stage onward, keep their questions. Later metrics use that same list. When a result looks good, ask which question from the list still fails, and what the retrieved text was.
+From `data/job.md` onward, later steps use that same question list. When a result looks good, ask which question in the file still fails, and what the retrieved text was.
